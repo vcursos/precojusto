@@ -69,6 +69,17 @@ class BarcodeProductSearch {
                 description: 'Chocolate Ao Leite Classic Pacote 90g'
             }
         };
+        // Otimizações de busca de imagens Google no admin
+        this.googleImageSearchCache = new Map();
+        this.googleImageSearchCacheTtl = 10 * 60 * 1000; // 10 min
+        this.googleImageSearchActiveController = null;
+        this.googleImageSearchRequestId = 0;
+        // Otimizações de busca de nomes Google no admin
+        this.nameReferenceCache = new Map();
+        this.nameReferenceCacheTtl = 10 * 60 * 1000; // 10 min
+        this.nameSearchRequestId = 0;
+        this.nameSearchActiveKey = '';
+        this.nameSearchLastRunAt = 0;
         this.initializeBarcodeFeatures();
         console.log('🌍 Sistema de código de barras mundial inicializado - Suporta produtos de qualquer país!');
     }
@@ -389,6 +400,7 @@ class BarcodeProductSearch {
                     openGoogleBtn.onclick = async () => {
                         const inputTerm = (document.getElementById('serpapi-search-term')?.value || '').trim();
                         const query = inputTerm || (modal.dataset.query || '');
+                        const normalizedQuery = query.toLowerCase().replace(/\s+/g, ' ').trim();
                         let apiKey = serpapiKeyInput.value.trim();
                         if (!apiKey) {
                             try {
@@ -411,161 +423,184 @@ class BarcodeProductSearch {
                         openGoogleBtn.disabled = true;
                         openGoogleBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Buscando...';
                         resultsDiv.innerHTML = '<div style="color:#2563eb; font-size:14px;">Carregando imagens...</div>';
-                        
-                        try {
-                            // Tenta buscar imagens com fallback de múltiplos proxies
-                            const tryFetchImages = async (engineName) => {
-                                const apiUrl = `https://serpapi.com/search.json?engine=${engineName}&hl=pt-BR&gl=pt&google_domain=google.pt&safe=active&q=${encodeURIComponent(query)}&ijn=0&api_key=${encodeURIComponent(apiKey)}`;
-                                
-                                // Lista de proxies CORS para tentar (em ordem de preferência)
-                                const proxies = [
-                                    null, // Tenta direto primeiro (funciona no GitHub Pages)
-                                    `https://corsproxy.io/?${encodeURIComponent(apiUrl)}`,
-                                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(apiUrl)}`,
-                                    `https://api.allorigins.win/raw?url=${encodeURIComponent(apiUrl)}`
-                                ];
-                                
-                                for (const proxy of proxies) {
-                                    try {
-                                        const url = proxy || apiUrl;
-                                        console.log(`Tentando ${proxy ? 'via proxy' : 'direto'}:`, url);
-                                        
-                                        const resp = await fetch(url, { 
-                                            method: 'GET',
-                                            cache: 'no-store',
-                                            headers: proxy ? {} : {
-                                                'Accept': 'application/json'
-                                            }
-                                        });
-                                        
-                                        if (!resp.ok) {
-                                            console.warn(`Falhou (${resp.status}):`, url);
-                                            continue;
-                                        }
-                                        
-                                        const data = await resp.json();
-                                        console.log('✅ Sucesso:', proxy ? 'via proxy' : 'direto');
-                                        return data;
-                                    } catch (err) {
-                                        console.warn(`Erro com ${proxy ? 'proxy' : 'direto'}:`, err.message);
-                                        continue;
-                                    }
-                                }
-                                
-                                throw new Error('Todos os métodos falharam');
-                            };
-                            
-                            let data = null;
-                            let usedEngine = 'google_images';
-                            
-                            // Tenta google_images_light primeiro (mais confiável)
-                            try {
-                                data = await tryFetchImages('google_images_light');
-                                usedEngine = 'google_images_light';
-                                console.log('✅ Sucesso com google_images_light');
-                            } catch (e1) {
-                                console.warn('❌ google_images_light falhou:', e1);
-                                // Fallback para google_images
-                                try {
-                                    data = await tryFetchImages('google_images');
-                                    usedEngine = 'google_images';
-                                    console.log('✅ Sucesso com google_images');
-                                } catch (e2) {
-                                    console.error('❌ google_images também falhou:', e2);
-                                    throw e2;
-                                }
+
+                        const renderImages = (images, usedEngine) => {
+                            if (!images || images.length === 0) {
+                                resultsDiv.innerHTML = '<div style="color:#6b7280; font-size:14px;">Nenhuma imagem encontrada para esta busca.</div>';
+                                return;
                             }
 
-                            const images = (data && data.images_results) ? data.images_results : [];
-                            console.log(`📊 Recebidas ${images.length} imagens`);
+                            resultsDiv.innerHTML = '';
+                            images.slice(0, 18).forEach((img, idx) => {
+                                const imgEl = document.createElement('img');
+                                const imgSrc = img.thumbnail || img.original || img.link;
+                                imgEl.src = imgSrc;
+                                imgEl.alt = img.title || `Imagem ${idx + 1}`;
+                                imgEl.title = `Clique para usar: ${img.title || img.link || ''} • ${usedEngine}`;
+                                imgEl.style = 'width:90px; height:90px; object-fit:cover; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.08); cursor:pointer; border:2px solid #eee; margin:4px; transition:all 0.2s ease;';
 
-                            if (data && data.error) {
-                                console.error('SerpAPI error:', data.error);
-                                resultsDiv.innerHTML = `<div style="color:#dc3545; font-size:14px;">Erro da API: ${data.error}</div>`;
-                            } else if (images && images.length > 0) {
-                                resultsDiv.innerHTML = '';
-                                images.slice(0, 18).forEach((img, idx) => {
-                                    const imgEl = document.createElement('img');
-                                    const imgSrc = img.thumbnail || img.original || img.link;
-                                    imgEl.src = imgSrc;
-                                    imgEl.alt = img.title || `Imagem ${idx + 1}`;
-                                    imgEl.title = `Clique para usar: ${img.title || img.link || ''} • ${usedEngine}`;
-                                    imgEl.style = 'width:90px; height:90px; object-fit:cover; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.08); cursor:pointer; border:2px solid #eee; margin:4px; transition:all 0.2s ease;';
-                                    
-                                    // Efeito hover
-                                    imgEl.onmouseenter = () => {
-                                        if (imgEl.style.border !== '3px solid rgb(37, 99, 235)') {
-                                            imgEl.style.transform = 'scale(1.08)';
-                                            imgEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                                imgEl.onmouseenter = () => {
+                                    if (imgEl.style.border !== '3px solid rgb(37, 99, 235)') {
+                                        imgEl.style.transform = 'scale(1.08)';
+                                        imgEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                                    }
+                                };
+                                imgEl.onmouseleave = () => {
+                                    if (imgEl.style.border !== '3px solid rgb(37, 99, 235)') {
+                                        imgEl.style.transform = 'scale(1)';
+                                        imgEl.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+                                    }
+                                };
+
+                                imgEl.onerror = () => {
+                                    console.warn('Erro ao carregar miniatura:', imgSrc);
+                                    imgEl.style.opacity = '0.3';
+                                };
+                                imgEl.onclick = () => {
+                                    const finalUrl = img.original || img.link || img.thumbnail;
+
+                                    Array.from(resultsDiv.children).forEach(child => {
+                                        child.style.border = '2px solid #eee';
+                                        child.style.transform = 'scale(1)';
+                                        child.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+                                    });
+
+                                    imgEl.style.border = '3px solid #2563eb';
+                                    imgEl.style.transform = 'scale(1.05)';
+                                    imgEl.style.boxShadow = '0 4px 16px rgba(37, 99, 235, 0.3)';
+
+                                    urlInput.value = finalUrl;
+
+                                    const imageInput = document.getElementById('product-image');
+                                    if (imageInput) {
+                                        imageInput.value = finalUrl;
+                                        imageInput.style.background = 'linear-gradient(90deg, #d4edda 0%, #ffffff 100%)';
+                                        imageInput.title = 'Imagem selecionada do Google';
+
+                                        const customImageRadio = document.getElementById('use-custom-image');
+                                        if (customImageRadio) customImageRadio.checked = true;
+
+                                        if (typeof this.showImagePreview === 'function') {
+                                            this.showImagePreview(finalUrl);
                                         }
-                                    };
-                                    imgEl.onmouseleave = () => {
-                                        if (imgEl.style.border !== '3px solid rgb(37, 99, 235)') {
-                                            imgEl.style.transform = 'scale(1)';
-                                            imgEl.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                                        }
-                                    };
-                                    
-                                    imgEl.onerror = () => {
-                                        console.warn('Erro ao carregar miniatura:', imgSrc);
-                                        imgEl.style.opacity = '0.3';
-                                    };
-                                    imgEl.onclick = () => {
-                                        const finalUrl = img.original || img.link || img.thumbnail;
-                                        
-                                        // Remove seleção anterior
-                                        Array.from(resultsDiv.children).forEach(child => {
-                                            child.style.border = '2px solid #eee';
-                                            child.style.transform = 'scale(1)';
-                                            child.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
-                                        });
-                                        
-                                        // Destaca imagem selecionada
-                                        imgEl.style.border = '3px solid #2563eb';
-                                        imgEl.style.transform = 'scale(1.05)';
-                                        imgEl.style.boxShadow = '0 4px 16px rgba(37, 99, 235, 0.3)';
-                                        
-                                        // Preenche campo de URL no modal
-                                        urlInput.value = finalUrl;
-                                        
-                                        // Aplica IMEDIATAMENTE no produto (sem precisar clicar em "Usar Imagem")
-                                        const imageInput = document.getElementById('product-image');
-                                        if (imageInput) {
-                                            imageInput.value = finalUrl;
-                                            imageInput.style.background = 'linear-gradient(90deg, #d4edda 0%, #ffffff 100%)';
-                                            imageInput.title = 'Imagem selecionada do Google';
-                                            
-                                            // Garantir opção de URL personalizada ativada
-                                            const customImageRadio = document.getElementById('use-custom-image');
-                                            if (customImageRadio) customImageRadio.checked = true;
-                                            
-                                            // Mostrar preview se função existir
-                                            if (typeof this.showImagePreview === 'function') {
-                                                this.showImagePreview(finalUrl);
-                                            }
-                                            
-                                            // Efeito visual de confirmação
-                                            setTimeout(() => { 
-                                                imageInput.style.background = ''; 
-                                            }, 2500);
-                                        }
-                                        
-                                        console.log('✅ Imagem aplicada ao produto:', finalUrl);
-                                        
-                                        // FECHA O MODAL AUTOMATICAMENTE após aplicar
+
                                         setTimeout(() => {
-                                            modal.style.display = 'none';
-                                            urlInput.value = '';
-                                            if (resultsDiv) resultsDiv.innerHTML = '';
-                                            // Libera scroll da página
-                                            document.body.classList.remove('admin-google-image-modal-open');
-                                        }, 300); // Pequeno delay para feedback visual
-                                    };
-                                    resultsDiv.appendChild(imgEl);
-                                });
-                                console.log('✅ Miniaturas renderizadas');
+                                            imageInput.style.background = '';
+                                        }, 2500);
+                                    }
+
+                                    console.log('✅ Imagem aplicada ao produto:', finalUrl);
+
+                                    setTimeout(() => {
+                                        modal.style.display = 'none';
+                                        urlInput.value = '';
+                                        if (resultsDiv) resultsDiv.innerHTML = '';
+                                        document.body.classList.remove('admin-google-image-modal-open');
+                                    }, 300);
+                                };
+                                resultsDiv.appendChild(imgEl);
+                            });
+                            console.log('✅ Miniaturas renderizadas');
+                        };
+                        
+                        try {
+                            const now = Date.now();
+                            const cachedEntry = this.googleImageSearchCache.get(normalizedQuery);
+                            if (cachedEntry && (now - cachedEntry.timestamp) < this.googleImageSearchCacheTtl) {
+                                console.log('⚡ Usando cache de imagens para:', normalizedQuery);
+                                renderImages(cachedEntry.images || [], 'cache');
                             } else {
-                                resultsDiv.innerHTML = '<div style="color:#6b7280; font-size:14px;">Nenhuma imagem encontrada para esta busca.</div>';
+                                if (this.googleImageSearchActiveController) {
+                                    this.googleImageSearchActiveController.abort();
+                                }
+
+                                const requestId = ++this.googleImageSearchRequestId;
+                                const requestController = new AbortController();
+                                this.googleImageSearchActiveController = requestController;
+
+                                const tryFetchImages = async (engineName) => {
+                                    const apiUrl = `https://serpapi.com/search.json?engine=${engineName}&hl=pt-BR&gl=pt&google_domain=google.pt&safe=active&q=${encodeURIComponent(query)}&ijn=0&api_key=${encodeURIComponent(apiKey)}`;
+                                    const proxies = [
+                                        null,
+                                        `https://corsproxy.io/?${encodeURIComponent(apiUrl)}`,
+                                        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(apiUrl)}`
+                                    ];
+
+                                    for (const proxy of proxies) {
+                                        try {
+                                            const url = proxy || apiUrl;
+                                            const proxyController = new AbortController();
+                                            const timeoutId = setTimeout(() => proxyController.abort(), 5000);
+                                            const abortHandler = () => proxyController.abort();
+                                            requestController.signal.addEventListener('abort', abortHandler, { once: true });
+
+                                            console.log(`Tentando ${proxy ? 'via proxy' : 'direto'}:`, url);
+                                            const resp = await fetch(url, {
+                                                method: 'GET',
+                                                signal: proxyController.signal,
+                                                headers: proxy ? {} : { 'Accept': 'application/json' }
+                                            });
+
+                                            clearTimeout(timeoutId);
+                                            requestController.signal.removeEventListener('abort', abortHandler);
+
+                                            if (!resp.ok) {
+                                                console.warn(`Falhou (${resp.status}):`, url);
+                                                continue;
+                                            }
+
+                                            const data = await resp.json();
+                                            console.log('✅ Sucesso:', proxy ? 'via proxy' : 'direto');
+                                            return data;
+                                        } catch (err) {
+                                            if (err.name === 'AbortError') {
+                                                console.warn('Busca cancelada/timeout para:', proxy || 'direto');
+                                            } else {
+                                                console.warn(`Erro com ${proxy ? 'proxy' : 'direto'}:`, err.message);
+                                            }
+                                            continue;
+                                        }
+                                    }
+
+                                    throw new Error('Todos os métodos falharam');
+                                };
+
+                                let data = null;
+                                let usedEngine = 'google_images';
+
+                                try {
+                                    data = await tryFetchImages('google_images_light');
+                                    usedEngine = 'google_images_light';
+                                } catch (e1) {
+                                    console.warn('❌ google_images_light falhou:', e1);
+                                    data = await tryFetchImages('google_images');
+                                    usedEngine = 'google_images';
+                                }
+
+                                if (requestId !== this.googleImageSearchRequestId) {
+                                    console.log('⏭️ Ignorando resultado de busca antiga');
+                                    return;
+                                }
+
+                                const images = (data && data.images_results) ? data.images_results : [];
+                                console.log(`📊 Recebidas ${images.length} imagens`);
+
+                                if (data && data.error) {
+                                    console.error('SerpAPI error:', data.error);
+                                    resultsDiv.innerHTML = `<div style="color:#dc3545; font-size:14px;">Erro da API: ${data.error}</div>`;
+                                } else {
+                                    renderImages(images, usedEngine);
+                                    if (images.length > 0) {
+                                        this.googleImageSearchCache.set(normalizedQuery, {
+                                            timestamp: Date.now(),
+                                            images: images.slice(0, 30)
+                                        });
+                                        if (this.googleImageSearchCache.size > 40) {
+                                            const firstKey = this.googleImageSearchCache.keys().next().value;
+                                            this.googleImageSearchCache.delete(firstKey);
+                                        }
+                                    }
+                                }
                             }
                         } catch (err) {
                             console.error('❌ Erro geral:', err);
@@ -2170,6 +2205,26 @@ class BarcodeProductSearch {
     // Procurar múltiplas referências de nomes (chamado pelo botão Google)
     async searchMultipleNameReferences(productName, brand, barcode) {
         const searchButton = document.getElementById('search-name-btn');
+        if (!searchButton) return;
+
+        const normalizedName = (productName || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+        const normalizedBrand = (brand || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+        const normalizedBarcode = (barcode || '').toString().trim();
+        const cacheKey = `${normalizedName}|${normalizedBrand}|${normalizedBarcode}`;
+        const now = Date.now();
+        const cachedEntry = this.nameReferenceCache.get(cacheKey);
+        const hasFreshCache = !!(cachedEntry && (now - cachedEntry.timestamp) < this.nameReferenceCacheTtl);
+        const isRapidDuplicate = this.nameSearchActiveKey === cacheKey && (now - this.nameSearchLastRunAt) < 600;
+
+        if (isRapidDuplicate && hasFreshCache) {
+            console.log('⚡ Reutilizando referências de nome (cache rápido):', cacheKey);
+            this.showNameOptions(cachedEntry.references);
+            return;
+        }
+
+        const requestId = ++this.nameSearchRequestId;
+        this.nameSearchActiveKey = cacheKey;
+        this.nameSearchLastRunAt = now;
         const originalText = searchButton.innerHTML;
         
         try {
@@ -2179,7 +2234,26 @@ class BarcodeProductSearch {
             console.log('📝 Procurando múltiplas referências de nomes para:', productName);
             console.log('📝 Dados recebidos:', { productName, brand, barcode });
             
-            const nameReferences = await this.fetchMultipleNameReferences(productName, brand, barcode);
+            const nameReferences = hasFreshCache
+                ? cachedEntry.references
+                : await this.fetchMultipleNameReferences(productName, brand, barcode);
+
+            if (requestId !== this.nameSearchRequestId) {
+                console.log('⏭️ Ignorando resultado antigo da busca de nomes');
+                return;
+            }
+
+            if (!hasFreshCache && nameReferences && nameReferences.length > 0) {
+                this.nameReferenceCache.set(cacheKey, {
+                    timestamp: Date.now(),
+                    references: nameReferences
+                });
+                if (this.nameReferenceCache.size > 80) {
+                    const firstKey = this.nameReferenceCache.keys().next().value;
+                    this.nameReferenceCache.delete(firstKey);
+                }
+            }
+
             console.log('📝 Referências encontradas:', nameReferences);
             
             if (nameReferences && nameReferences.length > 0) {
@@ -2194,8 +2268,11 @@ class BarcodeProductSearch {
             console.error('Erro ao procurar referências de nomes:', error);
             this.showError('Erro ao procurar nomes alternativos');
         } finally {
-            searchButton.innerHTML = originalText;
-            searchButton.disabled = false;
+            if (requestId === this.nameSearchRequestId) {
+                searchButton.innerHTML = originalText;
+                searchButton.disabled = false;
+                this.nameSearchActiveKey = '';
+            }
         }
     }
 
@@ -2235,8 +2312,17 @@ class BarcodeProductSearch {
             });
         }
         
-        console.log('📝 fetchMultipleNameReferences retornando:', nameReferences);
-        return nameReferences.slice(0, 3); // Máximo 3 opções
+        const deduped = [];
+        const seen = new Set();
+        nameReferences.forEach((ref) => {
+            const key = (ref?.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            if (!key || seen.has(key)) return;
+            seen.add(key);
+            deduped.push(ref);
+        });
+
+        console.log('📝 fetchMultipleNameReferences retornando:', deduped);
+        return deduped.slice(0, 3); // Máximo 3 opções
     }
 
     // Gerar variações do nome do produto
