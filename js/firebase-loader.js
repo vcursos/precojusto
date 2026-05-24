@@ -2,6 +2,9 @@
 import { db } from './firebase-init.js';
 import { collection, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+let unsubscribeProductsRealtime = null;
+let activeProductsCollectionPath = '';
+
 const normalizeMarketName = (name) => (name || '').toString().trim().replace(/\s+/g, ' ');
 const normalizeMarketKey = (name) => normalizeMarketName(name).toLowerCase();
 const normalizeLogoUrl = (logo) => {
@@ -69,6 +72,114 @@ async function loadMarketsFromFirebase() {
 // Função para carregar produtos do Firebase
 async function loadProductsFromFirebase() {
     console.log('🔥 Iniciando carregamento do Firebase...');
+
+    const normalizeDateAdded = (raw, fallback = '') => {
+        if (raw === null || raw === undefined || raw === '') return fallback;
+
+        if (typeof raw === 'number' && Number.isFinite(raw)) {
+            const ms = raw > 1e12 ? raw : raw * 1000;
+            return new Date(ms).toISOString();
+        }
+
+        if (typeof raw === 'object') {
+            if (typeof raw.toDate === 'function') {
+                const dt = raw.toDate();
+                if (dt instanceof Date && !Number.isNaN(dt.getTime())) return dt.toISOString();
+            }
+            if (typeof raw.seconds === 'number') {
+                return new Date(raw.seconds * 1000).toISOString();
+            }
+        }
+
+        const parsed = Date.parse(String(raw));
+        if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
+        return fallback;
+    };
+
+    const mapProductDoc = (doc, existingProduct = null) => {
+        const data = doc.data() || {};
+        const rawQuantity = data.quantity ?? data.qty ?? data.amount ?? data.size ?? '';
+        const quantity = rawQuantity !== undefined && rawQuantity !== null ? String(rawQuantity).trim() : '';
+        const rawUnit = data.unit ?? data.measure ?? data.unitOfMeasure ?? '';
+        const unit = rawUnit ? String(rawUnit).trim() : '';
+        const country = (data.country || data.zone || data.countryOfOrigin || data.origin || '').toString().trim();
+        const barcode = (data.barcode || data.ean || data.gtin || '').toString().trim();
+        const unitDisplay = quantity && unit ? `${quantity} ${unit}`.trim() : (unit || quantity);
+
+        const existingDate = existingProduct?.dateAdded || '';
+        const explicitDate = normalizeDateAdded(
+            data.dateAdded ?? data.createdAt ?? data.addedAt ?? data.created_at ?? data.timestamp,
+            ''
+        );
+        const dateAdded = explicitDate || existingDate || new Date().toISOString();
+
+        return {
+            id: doc.id,
+            name: data.name || 'Produto sem nome',
+            brand: data.brand || 'Marca Branca',
+            price: data.price?.toString() || '0.00',
+            market: data.market || data.supermarket || 'Desconhecido',
+            category: data.category || 'Geral',
+            imageUrl: data.imageUrl || data.image || "https://png.pngtree.com/png-vector/20241025/ourmid/png-tree-grocery-cart-filled-with-fresh-vegetables-png-image_14162473.png",
+            barcode: barcode,
+            unit,
+            quantity,
+            unitDisplay: unitDisplay || '',
+            country,
+            dateAdded
+        };
+    };
+
+    const publishProducts = (products, source = 'firebase') => {
+        localStorage.setItem('products', JSON.stringify(products));
+        console.log(`💾 ${products.length} produtos salvos no localStorage (${source})`);
+
+        const updateInterface = () => {
+            if (typeof window.renderProducts === 'function') {
+                window.renderProducts();
+                console.log(`✅ Interface atualizada com produtos (${source})`);
+            }
+        };
+
+        updateInterface();
+        setTimeout(updateInterface, 100);
+
+        window.dispatchEvent(new CustomEvent('productsLoaded', {
+            detail: { products, source }
+        }));
+    };
+
+    const setupProductsRealtimeListener = (collectionPath) => {
+        if (!collectionPath) return;
+        if (activeProductsCollectionPath === collectionPath && unsubscribeProductsRealtime) return;
+
+        if (unsubscribeProductsRealtime) {
+            try { unsubscribeProductsRealtime(); } catch (_) { /* noop */ }
+            unsubscribeProductsRealtime = null;
+        }
+
+        activeProductsCollectionPath = collectionPath;
+
+        try {
+            unsubscribeProductsRealtime = onSnapshot(collection(db, collectionPath), (snapshot) => {
+                const localProducts = JSON.parse(localStorage.getItem('products') || '[]');
+                const localMap = new Map((Array.isArray(localProducts) ? localProducts : []).map(p => [String(p.id), p]));
+
+                const products = snapshot.docs.map(doc => {
+                    const existing = localMap.get(String(doc.id));
+                    return mapProductDoc(doc, existing);
+                });
+
+                publishProducts(products, `firebase-realtime:${collectionPath}`);
+            }, (error) => {
+                console.warn(`⚠️ Listener realtime falhou em ${collectionPath}:`, error?.message || error);
+            });
+
+            console.log(`🔁 Realtime ativo para produtos em: ${collectionPath}`);
+        } catch (error) {
+            console.warn('⚠️ Não foi possível ativar realtime de produtos:', error?.message || error);
+        }
+    };
     
     try {
         // Tentar diferentes caminhos para encontrar os produtos
@@ -85,61 +196,13 @@ async function loadProductsFromFirebase() {
                 
                 if (!snapshot.empty) {
                     console.log(`✅ Encontrados ${snapshot.docs.length} produtos em: ${collectionPath}`);
-                    
-                    const products = snapshot.docs.map(doc => {
-                        const data = doc.data();
-                        const rawQuantity = data.quantity ?? data.qty ?? data.amount ?? data.size ?? '';
-                        const quantity = rawQuantity !== undefined && rawQuantity !== null ? String(rawQuantity).trim() : '';
-                        const rawUnit = data.unit ?? data.measure ?? data.unitOfMeasure ?? '';
-                        const unit = rawUnit ? String(rawUnit).trim() : '';
-                        const country = (data.country || data.zone || data.countryOfOrigin || data.origin || '').toString().trim();
-                        const barcode = (data.barcode || data.ean || data.gtin || '').toString().trim();
-                        const unitDisplay = quantity && unit ? `${quantity} ${unit}`.trim() : (unit || quantity);
-                        
-                        return {
-                            id: doc.id,
-                            name: data.name || 'Produto sem nome',
-                            brand: data.brand || 'Marca Branca',
-                            price: data.price?.toString() || '0.00',
-                            market: data.market || data.supermarket || 'Desconhecido',
-                            category: data.category || 'Geral',
-                            imageUrl: data.imageUrl || data.image || "https://png.pngtree.com/png-vector/20241025/ourmid/png-tree-grocery-cart-filled-with-fresh-vegetables-png-image_14162473.png",
-                            barcode: barcode,
-                            unit,
-                            quantity,
-                            unitDisplay: unitDisplay || '',
-                            country
-                        };
-                    });
-                    
-                    // Salvar no localStorage
-                    localStorage.setItem('products', JSON.stringify(products));
-                    console.log(`💾 ${products.length} produtos salvos no localStorage`);
-                    
-                    // Atualizar interface - múltiplas tentativas
-                    console.log('🔄 Tentando atualizar interface...');
-                    
-                    const updateInterface = () => {
-                        if (typeof window.renderProducts === 'function') {
-                            window.renderProducts();
-                            console.log('✅ Interface atualizada com produtos do Firebase');
-                        } else {
-                            console.log('⚠️ window.renderProducts não disponível ainda');
-                        }
-                    };
-                    
-                    // Tentar imediatamente
-                    updateInterface();
-                    
-                    // Tentar após delays progressivos
-                    setTimeout(updateInterface, 100);
-                    setTimeout(updateInterface, 500);
-                    setTimeout(updateInterface, 1000);
-                    
-                    // Disparar evento customizado
-                    window.dispatchEvent(new CustomEvent('productsLoaded', { 
-                        detail: { products, source: 'firebase' } 
-                    }));
+
+                    const localProducts = JSON.parse(localStorage.getItem('products') || '[]');
+                    const localMap = new Map((Array.isArray(localProducts) ? localProducts : []).map(p => [String(p.id), p]));
+                    const products = snapshot.docs.map(doc => mapProductDoc(doc, localMap.get(String(doc.id))));
+
+                    publishProducts(products, `firebase-initial:${collectionPath}`);
+                    setupProductsRealtimeListener(collectionPath);
                     
                     return; // Sucesso, parar aqui
                 }
