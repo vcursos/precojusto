@@ -104,3 +104,17 @@ body{background:linear-gradient(180deg,#e8f5ec 0,#f3f7f4 320px,#f3f7f4 100%);col
   .main-header{position:static!important;padding:18px 12px 16px!important}
   .main-title{font-size:2.15rem!important}
 }
+/* Botões do menu de volta e visíveis: barra logo abaixo do topo */
+@media (max-width:720px){
+  .header-right{display:block!important;flex:none!important;width:100%}
+  .main-nav{position:static!important;background:#fff!important;border-radius:14px;margin-top:14px;
+    box-shadow:0 6px 18px rgba(0,0,0,.16);border:none!important;padding:6px 2px}
+  .nav-list{display:flex!important;justify-content:space-around!important;align-items:flex-start!important;
+    margin:0!important;padding:4px 2px!important;list-style:none;flex-wrap:nowrap}
+  .nav-list li{flex:1;text-align:center}
+  .main-nav .nav-icon{display:flex!important;flex-direction:column;align-items:center;gap:3px;
+    color:#14532d!important;text-decoration:none;font-size:1.25rem;padding:6px 2px}
+  .main-nav .nav-icon::after{content:none!important}
+  .main-nav .nav-label{display:block!important;font-size:.68rem!important;font-weight:700;line-height:1.15}
+  .container{padding-bottom:40px!important}
+}
