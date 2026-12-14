@@ -55,7 +55,7 @@
   },400);
   btn.onclick=function(){modal.classList.add('aberto');};
   fetch(DB+'/produtosAprovados.json').then(function(r){return r.json();}).then(function(dados){
-    var lista=Object.values(dados||{});
+    var lista=Object.keys(dados||{}).map(function(id){var p=dados[id];p._id=id;return p;});
     if(!lista.length)return;
     var sec=document.createElement('section');
     sec.style.cssText='max-width:1120px;margin:14px auto;padding:16px;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(20,83,45,.10)';
@@ -71,6 +71,38 @@
        '<small></small>';
       c.children[1].textContent=p.nome;
       c.children[3].textContent=p.mercado+(p.cidade?' · '+p.cidade:'');
+      var quando=p.vistoEm||p.criadoEm||p.aprovadoEm;
+      var dias=quando?Math.floor((Date.now()-new Date(quando).getTime())/86400000):null;
+      var fresco=document.createElement('div');
+      fresco.style.cssText='font-size:.78rem;margin-top:4px;color:'+(dias!==null&&dias>14?'#dc2626':'#6b7280');
+      fresco.textContent=dias===null?'':(dias<=0?'👀 visto hoje':dias===1?'👀 visto ontem':'👀 visto há '+dias+' dias')+
+        (p.confirmacoes?' · ✓ '+p.confirmacoes:'');
+      c.appendChild(fresco);
+      var botoes=document.createElement('div');
+      botoes.style.cssText='display:flex;gap:6px;margin-top:8px';
+      var sim=document.createElement('button'); sim.textContent='✓ Ainda vale';
+      sim.style.cssText='flex:1;background:#16a34a;color:#fff;border:none;border-radius:999px;padding:8px 4px;font-weight:800;font-size:.8rem;cursor:pointer';
+      sim.onclick=function(){
+        sim.disabled=true;
+        fetch(DB+'/produtosAprovados/'+p._id+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({vistoEm:new Date().toISOString(),confirmacoes:(p.confirmacoes||0)+1})})
+        .then(function(){fresco.textContent='👀 visto hoje · ✓ '+((p.confirmacoes||0)+1);sim.textContent='✓ Confirmado';})
+        .catch(function(){sim.disabled=false;});
+      };
+      var nao=document.createElement('button'); nao.textContent='✗ Mudou';
+      nao.style.cssText='flex:1;background:#fff;color:#dc2626;border:2px solid #fecaca;border-radius:999px;padding:6px 4px;font-weight:800;font-size:.8rem;cursor:pointer';
+      nao.onclick=function(){
+        var novo=prompt('Qual é o preço novo (€)?','');
+        if(!novo)return;
+        var valor=parseFloat(String(novo).replace(',','.'));
+        if(!(valor>0)){alert('Preço inválido.');return;}
+        fetch(DB+'/sugestoesProdutos.json',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(Object.assign({},p,{_id:undefined,preco:valor,estado:'pendente',
+            criadoEm:new Date().toISOString(),origem:'correcao-preco'}))})
+        .then(function(){nao.textContent='✓ Enviado';nao.disabled=true;
+          alert('Obrigado! O preço novo vai para aprovação.');});
+      };
+      botoes.appendChild(sim); botoes.appendChild(nao); c.appendChild(botoes);
       grelha.appendChild(c);
     });
     sec.appendChild(grelha);
