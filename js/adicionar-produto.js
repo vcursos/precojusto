@@ -55,7 +55,7 @@
   },400);
   btn.onclick=function(){modal.classList.add('aberto');};
   fetch(DB+'/produtosAprovados.json').then(function(r){return r.json();}).then(function(dados){
-    var lista=Object.keys(dados||{}).map(function(id){var p=dados[id];p._id=id;return p;});
+    var lista=Object.keys(dados||{}).map(function(id){var p=dados[id];p._id=id;return p;}).filter(function(p){var pc=localStorage.getItem('pcPais');return !pc||!p.pais||p.pais===pc;});
     if(!lista.length)return;
     var sec=document.createElement('section');
     sec.style.cssText='max-width:1120px;margin:14px auto;padding:16px;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(20,83,45,.10)';
