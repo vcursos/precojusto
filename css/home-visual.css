@@ -51,3 +51,13 @@ body{background:linear-gradient(180deg,#e8f5ec 0,#f3f7f4 320px,#f3f7f4 100%);col
   .nav-icon::after{content:attr(title);font-size:.62rem;font-weight:700}
   .nav-label{display:none}
 }
+/* Abertura: nome do app bem visível ao abrir */
+.pj-splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;text-align:center;padding:24px;color:#fff;pointer-events:none;
+  background:linear-gradient(160deg,#14532d,#16a34a 65%,#22c55e);animation:pj-splash 2.4s ease forwards}
+.pj-splash .pj-splash-icon{font-size:3.4rem}
+.pj-splash .pj-splash-acesso{font-size:1rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#bbf7d0}
+.pj-splash .pj-splash-nome{font-size:2.6rem;font-weight:900;letter-spacing:-1px;line-height:1.05}
+.pj-splash .pj-splash-frase{font-size:1.02rem;color:#dcfce7;max-width:340px}
+@keyframes pj-splash{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+.main-title{font-size:1.7rem}
