@@ -1,0 +1,91 @@
+/* Preço Certo — utilizadores a adicionar produtos (2026-12-15)
+   Envia para a fila de aprovação (Firebase: sugestoesProdutos, estado pendente).
+   Não publica direto: o Luís aprova no admin. Sem tocar no resto do app. */
+(function(){
+  var DB='https://precomercado-23f20-default-rtdb.europe-west1.firebasedatabase.app';
+  function el(id){return document.getElementById(id);}
+  var css=document.createElement('style');
+  css.textContent='.pc-add-btn{display:block;width:100%;margin:14px 0;padding:16px;border:none;border-radius:999px;'+
+   'background:#f59e0b;color:#fff;font-size:1.1rem;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,.35)}'+
+   '.pc-modal{position:fixed;inset:0;z-index:300;background:rgba(10,30,18,.55);display:none;align-items:flex-end;justify-content:center}'+
+   '.pc-modal.aberto{display:flex}.pc-caixa{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;'+
+   'border-radius:22px 22px 0 0;padding:20px 18px 28px;box-sizing:border-box}'+
+   '.pc-caixa h3{margin:0 0 4px;color:#14532d;font-size:1.35rem}.pc-caixa p{margin:0 0 14px;color:#5b6b60}'+
+   '.pc-caixa label{display:block;font-weight:700;color:#14532d;margin:12px 0 5px;font-size:.92rem}'+
+   '.pc-caixa input,.pc-caixa select{width:100%;box-sizing:border-box;padding:13px 14px;border:2px solid #dcebe0;'+
+   'border-radius:14px;font-size:1rem;background:#fff}'+
+   '.pc-dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px}'+
+   '.pc-enviar{width:100%;margin-top:18px;padding:16px;border:none;border-radius:999px;background:#16a34a;color:#fff;'+
+   'font-size:1.08rem;font-weight:900;cursor:pointer}.pc-fechar{width:100%;margin-top:10px;padding:13px;border:none;'+
+   'border-radius:999px;background:#eef4ef;color:#14532d;font-weight:800;cursor:pointer}'+
+   '.pc-foto{width:100%;border-radius:14px;margin-top:8px;display:none}.pc-estado{margin-top:12px;font-weight:700;text-align:center}';
+  document.head.appendChild(css);
+  var btn=document.createElement('button');
+  btn.className='pc-add-btn'; btn.type='button';
+  btn.textContent='➕ Adicionar produto e ajudar a comunidade';
+  var ancora=document.querySelector('.barcode-info-section');
+  if(ancora&&ancora.parentNode) ancora.parentNode.insertBefore(btn,ancora.nextSibling);
+  else document.body.appendChild(btn);
+  var modal=document.createElement('div');
+  modal.className='pc-modal';
+  modal.innerHTML='<div class="pc-caixa"><h3>➕ Adicionar produto</h3>'+
+   '<p>Viste um preço no mercado? Partilha. Vai para aprovação e depois aparece para todos.</p>'+
+   '<label>Nome do produto *</label><input id="pc-nome" placeholder="Ex.: Leite meio-gordo 1L">'+
+   '<div class="pc-dupla"><div><label>Marca</label><input id="pc-marca" placeholder="Ex.: Pingo Doce"></div>'+
+   '<div><label>Categoria</label><select id="pc-cat"><option>Mercearia</option><option>Bebidas</option><option>Laticínios</option>'+
+   '<option>Carne e peixe</option><option>Frutas e legumes</option><option>Congelados</option><option>Limpeza</option>'+
+   '<option>Higiene</option><option>Outros</option></select></div></div>'+
+   '<div class="pc-dupla"><div><label>Mercado *</label><select id="pc-mercado"><option>Mercadona</option><option>Lidl</option>'+
+   '<option>Aldi</option><option>Carrefour</option><option>Continente</option><option>Pingo Doce</option><option>Alcampo</option>'+
+   '<option>DIA</option><option>Eroski</option><option>Outro</option></select></div>'+
+   '<div><label>Preço (€) *</label><input id="pc-preco" inputmode="decimal" placeholder="1,29"></div></div>'+
+   '<div class="pc-dupla"><div><label>Cidade</label><input id="pc-cidade" placeholder="Ex.: Oviedo"></div>'+
+   '<div><label>País</label><select id="pc-pais"><option>Espanha</option><option>Portugal</option><option>Outro</option></select></div></div>'+
+   '<label>Código de barras</label><input id="pc-codigo" inputmode="numeric" placeholder="Ex.: 8410000000000">'+
+   '<label>Foto do produto</label><input id="pc-foto-in" type="file" accept="image/*" capture="environment">'+
+   '<img class="pc-foto" id="pc-foto" alt="">'+
+   '<button class="pc-enviar" id="pc-enviar" type="button">Enviar para aprovação</button>'+
+   '<button class="pc-fechar" id="pc-fechar" type="button">Cancelar</button>'+
+   '<div class="pc-estado" id="pc-estado"></div></div>';
+  document.body.appendChild(modal);
+  var fotoDados='';
+  btn.onclick=function(){modal.classList.add('aberto');};
+  el('pc-fechar').onclick=function(){modal.classList.remove('aberto');};
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
+  el('pc-foto-in').onchange=function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    var img=new Image();
+    img.onload=function(){
+      var esc=Math.min(1,800/Math.max(img.width,img.height));
+      var c=document.createElement('canvas');
+      c.width=Math.round(img.width*esc); c.height=Math.round(img.height*esc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      fotoDados=c.toDataURL('image/jpeg',0.72);
+      var p=el('pc-foto'); p.src=fotoDados; p.style.display='block';
+    };
+    img.src=URL.createObjectURL(f);
+  };
+  el('pc-enviar').onclick=function(){
+    var nome=el('pc-nome').value.trim();
+    var preco=parseFloat(el('pc-preco').value.replace(',','.'));
+    var estado=el('pc-estado');
+    if(!nome||!(preco>0)){estado.textContent='⚠️ Escreve o nome do produto e o preço.';return;}
+    var registo={nome:nome,marca:el('pc-marca').value.trim(),categoria:el('pc-cat').value,
+      mercado:el('pc-mercado').value,preco:preco,cidade:el('pc-cidade').value.trim(),
+      pais:el('pc-pais').value,codigoBarras:el('pc-codigo').value.trim(),
+      foto:fotoDados||'',estado:'pendente',criadoEm:new Date().toISOString(),origem:'utilizador'};
+    estado.textContent='A enviar…';
+    fetch(DB+'/sugestoesProdutos.json',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(registo)})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+    .then(function(){
+      estado.textContent='✅ Obrigado! Produto enviado para aprovação.';
+      setTimeout(function(){modal.classList.remove('aberto');estado.textContent='';},1600);
+    })
+    .catch(function(){
+      try{var k='pcSugestoesPendentes';var a=JSON.parse(localStorage.getItem(k)||'[]');
+        a.push(registo);localStorage.setItem(k,JSON.stringify(a));}catch(e){}
+      estado.textContent='📴 Sem ligação ao servidor. Guardado no telemóvel para enviar depois.';
+    });
+  };
+})();
