@@ -41,7 +41,7 @@
    '<div><label>Preço (€) *</label><input id="pc-preco" inputmode="decimal" placeholder="1,29"></div></div>'+
    '<div class="pc-dupla"><div><label>Cidade</label><input id="pc-cidade" placeholder="Ex.: Oviedo"></div>'+
    '<div><label>País</label><select id="pc-pais"><option>Espanha</option><option>Portugal</option><option>Outro</option></select></div></div>'+
-   '<label>Código de barras</label><input id="pc-codigo" inputmode="numeric" placeholder="Ex.: 8410000000000">'+
+   '<label>Código de barras</label><button class="pc-enviar" id="pc-scan" type="button" style="background:#14532d;margin:0 0 8px">📷 Ler código de barras</button><div id="pc-cam"></div><input id="pc-codigo" inputmode="numeric" placeholder="Ou escreve o código: 8410000000000">'+
    '<label>Foto do produto</label><input id="pc-foto-in" type="file" accept="image/*" capture="environment">'+
    '<img class="pc-foto" id="pc-foto" alt="">'+
    '<button class="pc-enviar" id="pc-enviar" type="button">Enviar para aprovação</button>'+
@@ -65,6 +65,75 @@
     };
     img.src=URL.createObjectURL(f);
   };
+
+  function preencherDoCodigo(codigo){
+    el('pc-codigo').value=codigo;
+    var estado=el('pc-estado'); estado.textContent='🔎 A procurar o produto…';
+    fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(codigo)+
+      '.json?fields=product_name,product_name_pt,product_name_es,brands,quantity,image_front_small_url,categories')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var pr=d&&d.product;
+      if(pr){
+        var nome=pr.product_name_pt||pr.product_name_es||pr.product_name||'';
+        if(nome) el('pc-nome').value=nome+(pr.quantity?' '+pr.quantity:'');
+        if(pr.brands) el('pc-marca').value=pr.brands.split(',')[0].trim();
+        if(pr.image_front_small_url){fotoDados=pr.image_front_small_url;
+          var f=el('pc-foto');f.src=fotoDados;f.style.display='block';}
+        estado.textContent='✅ Produto encontrado! Só falta o preço e o mercado.';
+      }else{
+        estado.textContent='Código lido. Produto novo: escreve o nome e o preço.';
+      }
+      el('pc-preco').focus();
+    })
+    .catch(function(){estado.textContent='Código lido. Escreve o nome e o preço.';el('pc-preco').focus();});
+  }
+  function pararCam(stream){if(stream)stream.getTracks().forEach(function(t){t.stop();});
+    el('pc-cam').innerHTML='';}
+  el('pc-scan').onclick=function(){
+    var estado=el('pc-estado');
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      estado.textContent='Câmara não disponível aqui. Escreve o código.';return;}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+    .then(function(stream){
+      var v=document.createElement('video');
+      v.setAttribute('playsinline','');v.muted=true;v.srcObject=stream;
+      v.style.cssText='width:100%;border-radius:14px;margin-bottom:8px';
+      el('pc-cam').innerHTML='';el('pc-cam').appendChild(v);v.play();
+      estado.textContent='📷 Aponta para o código de barras…';
+      var feito=false;
+      function achou(codigo){if(feito)return;feito=true;pararCam(stream);preencherDoCodigo(codigo);}
+      if('BarcodeDetector' in window){
+        var det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+        var iv=setInterval(function(){
+          if(feito){clearInterval(iv);return;}
+          det.detect(v).then(function(codes){
+            if(codes&&codes.length){clearInterval(iv);achou(codes[0].rawValue);}
+          }).catch(function(){});
+        },350);
+        setTimeout(function(){if(!feito){clearInterval(iv);pararCam(stream);
+          estado.textContent='Não li o código. Tenta de novo ou escreve-o.';}},30000);
+      }else if(window.Quagga){
+        Quagga.init({inputStream:{type:'LiveStream',target:v,
+          constraints:{facingMode:'environment'}},
+          decoder:{readers:['ean_reader','ean_8_reader','upc_reader','code_128_reader']}},
+        function(err){if(err){pararCam(stream);
+          estado.textContent='Não consegui abrir o leitor. Escreve o código.';return;}
+          Quagga.start();});
+        Quagga.onDetected(function(res){
+          var code=res&&res.codeResult&&res.codeResult.code;
+          if(code){try{Quagga.stop();}catch(e){}achou(code);}
+        });
+      }else{
+        pararCam(stream);
+        estado.textContent='Leitor não disponível neste navegador. Escreve o código.';
+      }
+    })
+    .catch(function(){estado.textContent='Sem permissão para a câmara. Escreve o código.';});
+  };
+  el('pc-codigo').addEventListener('change',function(){
+    var c=this.value.trim(); if(c.length>=8) preencherDoCodigo(c);
+  });
   el('pc-enviar').onclick=function(){
     var nome=el('pc-nome').value.trim();
     var preco=parseFloat(el('pc-preco').value.replace(',','.'));
