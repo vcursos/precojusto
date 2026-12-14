@@ -114,10 +114,20 @@
       v.style.cssText='width:100%;height:100%;object-fit:cover';
       var pop=document.createElement('div');
       pop.style.cssText='position:fixed;inset:0;z-index:999999;background:#000;display:flex;flex-direction:column';
-      pop.innerHTML='<div style="color:#fff;text-align:center;padding:16px;font-weight:800;font-size:1.1rem">📷 Aponta para o código de barras</div>';
+      pop.innerHTML='<div style="color:#fff;text-align:center;padding:16px;font-weight:800;font-size:1.1rem">📷 Coloca o código de barras dentro do quadrado, sobre a linha vermelha</div>';
       var moldura=document.createElement('div');
       moldura.style.cssText='position:relative;flex:1;margin:0 18px;border:3px solid #22c55e;border-radius:18px;overflow:hidden';
-      moldura.appendChild(v);pop.appendChild(moldura);
+      moldura.appendChild(v);
+      var mira=document.createElement('div');
+      mira.style.cssText='position:absolute;left:8%;right:8%;top:32%;height:36%;border:3px solid #22c55e;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none';
+      var linha=document.createElement('div');
+      linha.style.cssText='position:absolute;left:4%;right:4%;height:3px;background:#ef4444;border-radius:3px;box-shadow:0 0 12px #ef4444;animation:pc-linha 1.6s ease-in-out infinite alternate';
+      if(!document.getElementById('pc-linha-css')){
+        var st=document.createElement('style');st.id='pc-linha-css';
+        st.textContent='@keyframes pc-linha{from{top:6%}to{top:92%}}';
+        document.head.appendChild(st);}
+      mira.appendChild(linha);moldura.appendChild(mira);
+      pop.appendChild(moldura);
       var fechar=document.createElement('button');fechar.textContent='Cancelar';
       fechar.style.cssText='margin:16px;padding:15px;border:none;border-radius:999px;background:#fff;color:#14532d;font-weight:900;font-size:1rem';
       fechar.onclick=function(){pararCam(stream);};
