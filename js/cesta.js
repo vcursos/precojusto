@@ -56,7 +56,7 @@ function desenhar(){
   }
 }
 fetch(DB+'/produtosAprovados.json').then(function(r){return r.json();}).then(function(dados){
-  Object.values(dados||{}).forEach(function(p){
+  Object.values(dados||{}).filter(function(p){var pc=localStorage.getItem('pcPais');return !pc||!p.pais||p.pais===pc;}).forEach(function(p){
     var chave=p.codigoBarras||p.nome.toLowerCase();
     if(!produtos[chave])produtos[chave]={nome:p.nome,foto:p.foto,precos:{}};
     var atual=produtos[chave].precos[p.mercado];
