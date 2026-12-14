@@ -49,6 +49,19 @@
    '<div class="pc-estado" id="pc-estado"></div></div>';
   document.body.appendChild(modal);
   var fotoDados='';
+  setInterval(function(){
+    var nav=document.querySelector('.main-nav'); if(!nav)return;
+    var aberto=modal.classList.contains('aberto');
+    if(!aberto){
+      var mods=document.querySelectorAll('.modal,[class*="modal"]');
+      for(var i=0;i<mods.length;i++){
+        var m=mods[i]; if(m===modal)continue;
+        var st=getComputedStyle(m);
+        if(st.display!=='none'&&st.visibility!=='hidden'&&m.offsetHeight>80){aberto=true;break;}
+      }
+    }
+    nav.style.visibility=aberto?'hidden':'visible';
+  },400);
   btn.onclick=function(){modal.classList.add('aberto');};
   el('pc-fechar').onclick=function(){modal.classList.remove('aberto');};
   modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
@@ -98,11 +111,28 @@
     .then(function(stream){
       var v=document.createElement('video');
       v.setAttribute('playsinline','');v.muted=true;v.srcObject=stream;
-      v.style.cssText='width:100%;border-radius:14px;margin-bottom:8px';
-      el('pc-cam').innerHTML='';el('pc-cam').appendChild(v);v.play();
+      v.style.cssText='width:100%;height:100%;object-fit:cover';
+      var pop=document.createElement('div');
+      pop.style.cssText='position:fixed;inset:0;z-index:999999;background:#000;display:flex;flex-direction:column';
+      pop.innerHTML='<div style="color:#fff;text-align:center;padding:16px;font-weight:800;font-size:1.1rem">📷 Aponta para o código de barras</div>';
+      var moldura=document.createElement('div');
+      moldura.style.cssText='position:relative;flex:1;margin:0 18px;border:3px solid #22c55e;border-radius:18px;overflow:hidden';
+      moldura.appendChild(v);pop.appendChild(moldura);
+      var fechar=document.createElement('button');fechar.textContent='Cancelar';
+      fechar.style.cssText='margin:16px;padding:15px;border:none;border-radius:999px;background:#fff;color:#14532d;font-weight:900;font-size:1rem';
+      fechar.onclick=function(){pararCam(stream);};
+      pop.appendChild(fechar);
+      el('pc-cam').innerHTML='';el('pc-cam').appendChild(pop);v.play();
       estado.textContent='📷 Aponta para o código de barras…';
       var feito=false;
-      function achou(codigo){if(feito)return;feito=true;pararCam(stream);preencherDoCodigo(codigo);}
+      function achou(codigo){if(feito)return;feito=true;
+        try{var ctx=new (window.AudioContext||window.webkitAudioContext)();
+          var o=ctx.createOscillator(),g=ctx.createGain();
+          o.frequency.value=1568;o.connect(g);g.connect(ctx.destination);
+          g.gain.setValueAtTime(0.25,ctx.currentTime);
+          o.start();o.stop(ctx.currentTime+0.18);}catch(e){}
+        if(navigator.vibrate)navigator.vibrate(120);
+        pararCam(stream);preencherDoCodigo(codigo);}
       if('BarcodeDetector' in window){
         var det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
         var iv=setInterval(function(){
