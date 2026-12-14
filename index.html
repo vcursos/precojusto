@@ -35,7 +35,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="images/icons/icon-192.png?v=20260501-v2-icons">
     <link rel="icon" type="image/png" sizes="512x512" href="images/icons/icon-512.png?v=20260501-v2-icons">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/home-visual.css?v=20261215-11">
+    <link rel="stylesheet" href="css/home-visual.css?v=20261215-12">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <!-- Leitor de códigos robusto para Android e iOS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
@@ -870,7 +870,7 @@
                         // GitHub Pages roda em /<repo>/ (ex: /precojusto/). Use basePath explícito
                         // para registrar no escopo correto e evitar travas por cache/SW antigo.
                         const basePath = location.pathname.replace(/[^/]+$/, '');
-                        const swUrl = new URL('service-worker.js?v=20261215-11-pais', location.origin + basePath).toString();
+                        const swUrl = new URL('service-worker.js?v=20261215-12-pais2', location.origin + basePath).toString();
                         navigator.serviceWorker.register(swUrl, { scope: basePath, updateViaCache: 'none' })
                             .then(reg => {
                                 console.log('SW registrado (index):', reg.scope);
@@ -960,8 +960,63 @@
         // Página de comparação mobile desativada; o modal padrão será utilizado.
     </script>
     <script src="js/scanner-unify.js"></script>
-<script src="js/adicionar-produto.js?v=20261215-11"></script>
+<script src="js/adicionar-produto.js?v=20261215-12"></script>
 <script src="js/cesta.js?v=20261215-2"></script>
-<script src="js/pais-idioma.js?v=20261215-1"></script>
+<script>
+/* País e idioma PT/ES — Preço Certo */
+(function(){
+'use strict';
+var pais=localStorage.getItem('pcPais'); /* 'Espanha' | 'Portugal' */
+var ES={
+ 'Início':'Inicio','Histórico':'Historial','Favoritos':'Favoritos','Carrinho':'Carrito','Administrador':'Administrador',
+ 'Pesquisar por Código de Barras':'Buscar por código de barras',
+ 'Compara preços nos supermercados da Europa e poupa':'Compara precios en los supermercados de Europa y ahorra',
+ 'Funciona com produtos dos mercados da Europa: Mercadona, Lidl, Aldi, Carrefour, Continente e mais':'Funciona con productos de los supermercados de Europa: Mercadona, Lidl, Aldi, Carrefour y más',
+ 'Mercado':'Supermercado','Marca':'Marca','Categoria':'Categoría','Histórico de Pesquisa':'Historial de búsqueda',
+ 'Nenhum histórico de pesquisa encontrado.':'No hay historial de búsqueda.',
+ 'Produtos Disponíveis':'Productos disponibles','Adicionados Recentemente':'Añadidos recientemente',
+ 'Categorias principais':'Categorías principales','Escolha uma categoria para ver os produtos relacionados':'Elige una categoría para ver los productos',
+ '➕ Adicionar produto e ajudar a comunidade':'➕ Añadir producto y ayudar a la comunidad',
+ '🤝 Adicionados pela comunidade':'🤝 Añadidos por la comunidad',
+ '🧺 Comparar a cesta toda':'🧺 Comparar toda la cesta',
+ 'Junta os produtos da tua lista e vê em que mercado a cesta sai mais barata.':'Añade los productos de tu lista y mira en qué supermercado sale más barata la cesta.',
+ '✓ Ainda vale':'✓ Sigue valiendo','✗ Mudou':'✗ Cambió',
+ 'Acesso ao':'Acceso a','Preço Certo':'Precio Certo'
+};
+function traduzir(){
+  if(pais!=='Espanha')return;
+  document.documentElement.lang='es';
+  var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  var nos=[]; while(walker.nextNode())nos.push(walker.currentNode);
+  nos.forEach(function(n){
+    var t=n.nodeValue.trim();
+    if(ES[t])n.nodeValue=n.nodeValue.replace(t,ES[t]);
+  });
+}
+function escolher(p){localStorage.setItem('pcPais',p);location.reload();}
+if(!pais){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:1000001;background:linear-gradient(160deg,#14532d,#16a34a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,sans-serif;padding:24px;text-align:center';
+  ov.innerHTML='<div style="font-size:3rem">🛒</div><h1 style="color:#fff;margin:0">Preço Certo</h1>'+
+   '<p style="color:#dcfce7;margin:0">Onde fazes as compras? · ¿Dónde haces la compra?</p>';
+  [['🇪🇸 España','Espanha'],['🇵🇹 Portugal','Portugal']].forEach(function(op){
+    var b=document.createElement('button'); b.textContent=op[0];
+    b.style.cssText='width:min(320px,90%);padding:18px;border:none;border-radius:999px;background:#fff;color:#14532d;font-weight:900;font-size:1.2rem;cursor:pointer';
+    b.onclick=function(){escolher(op[1]);};
+    ov.appendChild(b);
+  });
+  document.body.appendChild(ov);
+}else{
+  var troca=document.createElement('button');
+  troca.textContent=pais==='Espanha'?'🇪🇸 ES':'🇵🇹 PT';
+  troca.title='Mudar país / Cambiar país';
+  troca.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99990;background:#14532d;color:#fff;border:none;border-radius:999px;padding:10px 14px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+  troca.onclick=function(){escolher(pais==='Espanha'?'Portugal':'Espanha');};
+  document.body.appendChild(troca);
+  traduzir(); setInterval(traduzir,1500);
+}
+})();
+
+</script>
 </body>
 </html>

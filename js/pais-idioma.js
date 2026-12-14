@@ -31,7 +31,7 @@ function traduzir(){
 function escolher(p){localStorage.setItem('pcPais',p);location.reload();}
 if(!pais){
   var ov=document.createElement('div');
-  ov.style.cssText='position:fixed;inset:0;z-index:999998;background:linear-gradient(160deg,#14532d,#16a34a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,sans-serif;padding:24px;text-align:center';
+  ov.style.cssText='position:fixed;inset:0;z-index:1000001;background:linear-gradient(160deg,#14532d,#16a34a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,sans-serif;padding:24px;text-align:center';
   ov.innerHTML='<div style="font-size:3rem">🛒</div><h1 style="color:#fff;margin:0">Preço Certo</h1>'+
    '<p style="color:#dcfce7;margin:0">Onde fazes as compras? · ¿Dónde haces la compra?</p>';
   [['🇪🇸 España','Espanha'],['🇵🇹 Portugal','Portugal']].forEach(function(op){
@@ -48,6 +48,6 @@ if(!pais){
   troca.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99990;background:#14532d;color:#fff;border:none;border-radius:999px;padding:10px 14px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)';
   troca.onclick=function(){escolher(pais==='Espanha'?'Portugal':'Espanha');};
   document.body.appendChild(troca);
-  traduzir(); setTimeout(traduzir,800); setTimeout(traduzir,2000);
+  traduzir(); setInterval(traduzir,1500);
 }
 })();
