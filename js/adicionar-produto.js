@@ -29,7 +29,7 @@
   var modal=document.createElement('div');
   modal.className='pc-modal';
   modal.innerHTML='<div class="pc-caixa"><h3>➕ Adicionar produto</h3>'+
-   '<p>Primeiro lê o código de barras: preenche quase tudo sozinho, só falta o preço.</p>'+'<button class="pc-enviar" id="pc-scan-topo" type="button" style="background:#14532d;margin:0 0 6px;font-size:1.2rem;padding:18px">📷 Ler código de barras</button>'+
+   '<p>Primeiro lê o código de barras: preenche quase tudo sozinho, só falta o preço.</p>'+'<button class="pc-enviar" id="pc-scan" type="button" style="background:#14532d;margin:0 0 6px;font-size:1.2rem;padding:18px">📷 Ler código de barras</button>'+
    '<label>Nome do produto *</label><input id="pc-nome" placeholder="Ex.: Leite meio-gordo 1L">'+
    '<div class="pc-dupla"><div><label>Marca</label><input id="pc-marca" placeholder="Ex.: Pingo Doce"></div>'+
    '<div><label>Categoria</label><select id="pc-cat"><option>Mercearia</option><option>Bebidas</option><option>Laticínios</option>'+
@@ -41,7 +41,7 @@
    '<div><label>Preço (€) *</label><input id="pc-preco" inputmode="decimal" placeholder="1,29"></div></div>'+
    '<div class="pc-dupla"><div><label>Cidade</label><input id="pc-cidade" placeholder="Ex.: Oviedo"></div>'+
    '<div><label>País</label><select id="pc-pais"><option>Espanha</option><option>Portugal</option><option>Outro</option></select></div></div>'+
-   '<label>Código de barras</label><button class="pc-enviar" id="pc-scan" type="button" style="background:#14532d;margin:0 0 8px">📷 Ler código de barras</button><div id="pc-cam"></div><input id="pc-codigo" inputmode="numeric" placeholder="Ou escreve o código: 8410000000000">'+
+   '<label>Código de barras</label><div id="pc-cam"></div><input id="pc-codigo" inputmode="numeric" placeholder="Ou escreve o código: 8410000000000">'+
    '<label>Foto do produto</label><input id="pc-foto-in" type="file" accept="image/*" capture="environment">'+
    '<img class="pc-foto" id="pc-foto" alt="">'+
    '<button class="pc-enviar" id="pc-enviar" type="button">Enviar para aprovação</button>'+
@@ -51,16 +51,7 @@
   var fotoDados='';
   setInterval(function(){
     var nav=document.querySelector('.main-nav'); if(!nav)return;
-    var aberto=modal.classList.contains('aberto');
-    if(!aberto){
-      var mods=document.querySelectorAll('.modal,[class*="modal"]');
-      for(var i=0;i<mods.length;i++){
-        var m=mods[i]; if(m===modal)continue;
-        var st=getComputedStyle(m);
-        if(st.display!=='none'&&st.visibility!=='hidden'&&m.offsetHeight>80){aberto=true;break;}
-      }
-    }
-    nav.style.visibility=aberto?'hidden':'visible';
+    nav.style.visibility=modal.classList.contains('aberto')?'hidden':'visible';
   },400);
   btn.onclick=function(){modal.classList.add('aberto');};
   el('pc-fechar').onclick=function(){modal.classList.remove('aberto');};
@@ -103,7 +94,6 @@
   }
   function pararCam(stream){if(stream)stream.getTracks().forEach(function(t){t.stop();});
     el('pc-cam').innerHTML='';}
-  el('pc-scan-topo').onclick=function(){el('pc-scan').click();};
   el('pc-scan').onclick=function(){
     var estado=el('pc-estado');
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
