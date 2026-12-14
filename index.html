@@ -35,7 +35,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="images/icons/icon-192.png?v=20260501-v2-icons">
     <link rel="icon" type="image/png" sizes="512x512" href="images/icons/icon-512.png?v=20260501-v2-icons">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/home-visual.css?v=20261215-3">
+    <link rel="stylesheet" href="css/home-visual.css?v=20261215-5">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <!-- Leitor de códigos robusto para Android e iOS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
@@ -426,7 +426,7 @@
         <div class="pj-splash-acesso">Acesso ao</div>
         <div class="pj-splash-nome">Preço Certo</div>
         <div class="pj-splash-frase">Compara preços nos supermercados da Europa e poupa</div>
-    </div>
+    </div><script>try{if(sessionStorage.getItem('pcSplashVisto')){document.querySelector('.pj-splash').style.display='none';}else{sessionStorage.setItem('pcSplashVisto','1');}}catch(e){}</script>
     <header class="main-header">
         <div class="header-left">
             </div>
@@ -870,7 +870,7 @@
                         // GitHub Pages roda em /<repo>/ (ex: /precojusto/). Use basePath explícito
                         // para registrar no escopo correto e evitar travas por cache/SW antigo.
                         const basePath = location.pathname.replace(/[^/]+$/, '');
-                        const swUrl = new URL('service-worker.js?v=20261215-3-popup', location.origin + basePath).toString();
+                        const swUrl = new URL('service-worker.js?v=20261215-5-scanner', location.origin + basePath).toString();
                         navigator.serviceWorker.register(swUrl, { scope: basePath, updateViaCache: 'none' })
                             .then(reg => {
                                 console.log('SW registrado (index):', reg.scope);
@@ -960,6 +960,6 @@
         // Página de comparação mobile desativada; o modal padrão será utilizado.
     </script>
     <script src="js/scanner-unify.js"></script>
-<script src="js/adicionar-produto.js?v=20261215-3"></script>
+<script src="js/adicionar-produto.js?v=20261215-5"></script>
 </body>
 </html>

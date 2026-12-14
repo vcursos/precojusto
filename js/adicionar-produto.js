@@ -29,7 +29,7 @@
   var modal=document.createElement('div');
   modal.className='pc-modal';
   modal.innerHTML='<div class="pc-caixa"><h3>➕ Adicionar produto</h3>'+
-   '<p>Viste um preço no mercado? Partilha. Vai para aprovação e depois aparece para todos.</p>'+
+   '<p>Primeiro lê o código de barras: preenche quase tudo sozinho, só falta o preço.</p>'+'<button class="pc-enviar" id="pc-scan-topo" type="button" style="background:#14532d;margin:0 0 6px;font-size:1.2rem;padding:18px">📷 Ler código de barras</button>'+
    '<label>Nome do produto *</label><input id="pc-nome" placeholder="Ex.: Leite meio-gordo 1L">'+
    '<div class="pc-dupla"><div><label>Marca</label><input id="pc-marca" placeholder="Ex.: Pingo Doce"></div>'+
    '<div><label>Categoria</label><select id="pc-cat"><option>Mercearia</option><option>Bebidas</option><option>Laticínios</option>'+
@@ -103,6 +103,7 @@
   }
   function pararCam(stream){if(stream)stream.getTracks().forEach(function(t){t.stop();});
     el('pc-cam').innerHTML='';}
+  el('pc-scan-topo').onclick=function(){el('pc-scan').click();};
   el('pc-scan').onclick=function(){
     var estado=el('pc-estado');
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
@@ -113,15 +114,43 @@
       v.setAttribute('playsinline','');v.muted=true;v.srcObject=stream;
       v.style.cssText='width:100%;height:100%;object-fit:cover';
       var pop=document.createElement('div');
-      pop.style.cssText='position:fixed;inset:0;z-index:999999;background:#000;display:flex;flex-direction:column';
-      pop.innerHTML='<div style="color:#fff;text-align:center;padding:16px;font-weight:800;font-size:1.1rem">📷 Aponta para o código de barras</div>';
+      pop.style.cssText='position:fixed;inset:0;z-index:999999;background:#111;display:flex;flex-direction:column';
+      pop.innerHTML='<div style="background:#22384f;color:#fff;padding:18px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0ea5e9"><span style="font-weight:800;font-size:1.25rem">Scanner de Código de Barras</span><button id="pc-scan-x" style="background:rgba(239,68,68,.18);border:2px solid #ef4444;color:#ef4444;border-radius:10px;width:46px;height:46px;font-size:1.2rem;font-weight:900">✕</button></div>';
       var moldura=document.createElement('div');
       moldura.style.cssText='position:relative;flex:1;margin:0 18px;border:3px solid #22c55e;border-radius:18px;overflow:hidden';
-      moldura.appendChild(v);pop.appendChild(moldura);
-      var fechar=document.createElement('button');fechar.textContent='Cancelar';
-      fechar.style.cssText='margin:16px;padding:15px;border:none;border-radius:999px;background:#fff;color:#14532d;font-weight:900;font-size:1rem';
+      moldura.appendChild(v);
+      var mira=document.createElement('div');
+      mira.style.cssText='position:absolute;left:7%;right:7%;top:24%;height:52%;pointer-events:none';
+      [['top:0;left:0','border-top:5px solid #0ea5e9;border-left:5px solid #0ea5e9;border-top-left-radius:16px'],
+       ['top:0;right:0','border-top:5px solid #0ea5e9;border-right:5px solid #0ea5e9;border-top-right-radius:16px'],
+       ['bottom:0;left:0','border-bottom:5px solid #0ea5e9;border-left:5px solid #0ea5e9;border-bottom-left-radius:16px'],
+       ['bottom:0;right:0','border-bottom:5px solid #0ea5e9;border-right:5px solid #0ea5e9;border-bottom-right-radius:16px']
+      ].forEach(function(c){var d=document.createElement('div');
+        d.style.cssText='position:absolute;width:52px;height:52px;'+c[0]+';'+c[1];mira.appendChild(d);});
+      var linha=document.createElement('div');
+      linha.style.cssText='position:absolute;left:4%;right:4%;height:3px;background:#ef4444;border-radius:3px;box-shadow:0 0 12px #ef4444;animation:pc-linha 1.6s ease-in-out infinite alternate';
+      if(!document.getElementById('pc-linha-css')){
+        var st=document.createElement('style');st.id='pc-linha-css';
+        st.textContent='@keyframes pc-linha{from{top:6%}to{top:92%}}';
+        document.head.appendChild(st);}
+      mira.appendChild(linha);moldura.appendChild(mira);
+      pop.appendChild(moldura);
+      var instr=document.createElement('div');
+      instr.textContent='Posicione o código de barras dentro da área destacada, sobre a linha vermelha';
+      instr.style.cssText='color:#e5e7eb;text-align:center;padding:14px 22px 4px;font-size:1.02rem';
+      pop.appendChild(instr);
+      var botoes=document.createElement('div');
+      botoes.style.cssText='display:flex;gap:12px;padding:14px 16px 20px';
+      var flash=document.createElement('button');flash.textContent='⚡ Flash';
+      flash.style.cssText='flex:1;padding:15px;border:2px solid #0ea5e9;border-radius:12px;background:rgba(14,165,233,.15);color:#38bdf8;font-weight:800;font-size:1rem';
+      var ligado=false;
+      flash.onclick=function(){ligado=!ligado;
+        try{stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:ligado}]});}catch(e){}};
+      var fechar=document.createElement('button');fechar.textContent='⏹ Parar';
+      fechar.style.cssText='flex:1;padding:15px;border:2px solid #ef4444;border-radius:12px;background:rgba(239,68,68,.15);color:#f87171;font-weight:800;font-size:1rem';
       fechar.onclick=function(){pararCam(stream);};
-      pop.appendChild(fechar);
+      botoes.appendChild(flash);botoes.appendChild(fechar);pop.appendChild(botoes);
+      var x=pop.querySelector('#pc-scan-x'); if(x)x.onclick=function(){pararCam(stream);};
       el('pc-cam').innerHTML='';el('pc-cam').appendChild(pop);v.play();
       estado.textContent='📷 Aponta para o código de barras…';
       var feito=false;
