@@ -41,6 +41,7 @@
    '<div><label>Preço (€) *</label><input id="pc-preco" inputmode="decimal" placeholder="1,29"></div></div>'+
    '<div class="pc-dupla"><div><label>Cidade</label><input id="pc-cidade" placeholder="Ex.: Oviedo"></div>'+
    '<div><label>País</label><select id="pc-pais"><option>Espanha</option><option>Portugal</option><option>Outro</option></select></div></div>'+
+   '<label>Código de barras</label><div id="pc-cam"></div><input id="pc-codigo" inputmode="numeric" placeholder="Ou escreve o código: 8410000000000">'+
    '<label>Foto do produto</label><input id="pc-foto-in" type="file" accept="image/*" capture="environment">'+
    '<img class="pc-foto" id="pc-foto" alt="">'+
    '<button class="pc-enviar" id="pc-enviar" type="button">Enviar para aprovação</button>'+
