@@ -54,6 +54,29 @@
     nav.style.visibility=modal.classList.contains('aberto')?'hidden':'visible';
   },400);
   btn.onclick=function(){modal.classList.add('aberto');};
+  fetch(DB+'/produtosAprovados.json').then(function(r){return r.json();}).then(function(dados){
+    var lista=Object.values(dados||{});
+    if(!lista.length)return;
+    var sec=document.createElement('section');
+    sec.style.cssText='max-width:1120px;margin:14px auto;padding:16px;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(20,83,45,.10)';
+    sec.innerHTML='<h2 style="color:#14532d;margin:0 0 10px">🤝 Adicionados pela comunidade</h2>';
+    var grelha=document.createElement('div');
+    grelha.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px';
+    lista.slice(-12).reverse().forEach(function(p){
+      var c=document.createElement('div');
+      c.style.cssText='border:1px solid #dcfce7;border-radius:14px;padding:10px;text-align:center';
+      c.innerHTML=(p.foto?'<img src="'+p.foto+'" style="width:100%;height:90px;object-fit:cover;border-radius:10px">':'<div style="font-size:2.2rem">🛒</div>')+
+       '<div style="font-weight:800;color:#14532d;margin-top:6px"></div>'+
+       '<div style="color:#16a34a;font-weight:900;font-size:1.1rem">'+Number(p.preco).toFixed(2).replace('.',',')+' €</div>'+
+       '<small></small>';
+      c.children[1].textContent=p.nome;
+      c.children[3].textContent=p.mercado+(p.cidade?' · '+p.cidade:'');
+      grelha.appendChild(c);
+    });
+    sec.appendChild(grelha);
+    var alvo=document.querySelector('.recent-products-section')||document.querySelector('main');
+    if(alvo&&alvo.parentNode)alvo.parentNode.insertBefore(sec,alvo);
+  }).catch(function(){});
   el('pc-fechar').onclick=function(){modal.classList.remove('aberto');};
   modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
   el('pc-foto-in').onchange=function(){
