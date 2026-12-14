@@ -61,3 +61,20 @@ body{background:linear-gradient(180deg,#e8f5ec 0,#f3f7f4 320px,#f3f7f4 100%);col
 .pj-splash .pj-splash-frase{font-size:1.02rem;color:#dcfce7;max-width:340px}
 @keyframes pj-splash{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 .main-title{font-size:1.7rem}
+/* Topo preenchido: cabeçalho verde com nome e frase bem visíveis */
+.main-header{background:linear-gradient(135deg,#14532d,#16a34a);color:#fff;padding:14px 16px 12px;
+  border-bottom:none;box-shadow:0 8px 24px rgba(20,60,35,.25)}
+.main-header .logo-link{color:#fff;text-decoration:none}
+.price-word{color:#fff} .right-word{color:#bbf7d0} .logo-icon{color:#fff}
+.tagline{color:#dcfce7;margin:2px 0 0}
+.header-center{text-align:center}
+.main-nav .nav-icon{color:#fff}
+.barcode-info-section p{color:#eafff1}
+.modern-search-input{display:flex;align-items:center;gap:8px;position:relative}
+.modern-search-input input{flex:1;min-width:0;width:auto}
+@media (max-width:720px){
+  .main-header{padding:12px 12px 10px}
+  .header-left,.header-right #user-status-container{display:none}
+  .main-title{font-size:1.55rem;margin:0}
+  .tagline{font-size:.85rem}
+}
