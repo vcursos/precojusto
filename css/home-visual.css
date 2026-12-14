@@ -1,0 +1,53 @@
+/* Preço Certo — visual da tela inicial (2026-12-14)
+   Só apresentação: não altera ids, funções nem dados. */
+:root{
+  --pj-verde:#16a34a; --pj-verde-escuro:#14532d; --pj-azul:#2563eb;
+  --pj-fundo:#f3f7f4; --pj-cartao:#ffffff; --pj-texto:#14231a; --pj-suave:#5b6b60;
+  --pj-raio:18px; --pj-sombra:0 10px 30px rgba(20,60,35,.10);
+}
+body{background:linear-gradient(180deg,#e8f5ec 0,#f3f7f4 320px,#f3f7f4 100%);color:var(--pj-texto)}
+.main-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(10px);box-shadow:0 4px 20px rgba(20,60,35,.08);border-bottom:1px solid #dcebe0}
+.main-title{letter-spacing:-.5px}
+.price-word{color:var(--pj-verde-escuro)} .right-word{color:var(--pj-verde)}
+.logo-icon{color:var(--pj-verde)}
+.tagline{color:var(--pj-suave);font-weight:600}
+.container{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+.barcode-info-section{background:linear-gradient(135deg,var(--pj-verde-escuro),var(--pj-verde) 60%,#22c55e);
+  color:#fff;border-radius:24px;padding:26px 22px;box-shadow:var(--pj-sombra);margin-bottom:18px}
+.barcode-info-section h2,.barcode-info-section h3{color:#fff;margin-top:0}
+.barcode-help{color:#dcfce7}
+.barcode-scanner-btn-main{background:#fff;color:var(--pj-verde-escuro);border:none;border-radius:999px;
+  padding:14px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.barcode-scanner-btn-main:active{transform:scale(.98)}
+.search-filters-section.modern-search{background:var(--pj-cartao);border-radius:var(--pj-raio);
+  box-shadow:var(--pj-sombra);padding:18px;margin-bottom:18px}
+.modern-search-input input{border:2px solid #dcebe0;border-radius:999px;padding:14px 18px 14px 44px;
+  font-size:1rem;width:100%;box-sizing:border-box}
+.modern-search-input input:focus{outline:none;border-color:var(--pj-verde)}
+.search-btn{background:var(--pj-verde);color:#fff;border:none;border-radius:999px;
+  padding:12px 22px;font-weight:800;cursor:pointer}
+.filter-select{border:2px solid #dcebe0;border-radius:999px;padding:10px 14px;background:#fff;font-weight:600}
+.filter-label{color:var(--pj-suave);font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.section-title{color:var(--pj-verde-escuro);letter-spacing:-.3px}
+.products-section,.recent-products-section,.search-history-section,.categories-section{
+  background:var(--pj-cartao);border-radius:var(--pj-raio);box-shadow:var(--pj-sombra);
+  padding:18px;margin-bottom:18px}
+.products-grid{gap:14px}
+.product-card,.produto-card{background:#fff;border:1px solid #e3efe6;border-radius:16px;
+  box-shadow:0 4px 14px rgba(20,60,35,.06);overflow:hidden;transition:transform .15s ease,box-shadow .15s ease}
+.product-card:hover,.produto-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(20,60,35,.13)}
+.no-products-message,.empty-message,.no-history-message{color:var(--pj-suave);text-align:center;padding:18px 8px}
+.view-all-products-btn{background:#e8f5ec;color:var(--pj-verde-escuro);border:none;border-radius:999px;
+  padding:10px 18px;font-weight:800;cursor:pointer}
+@media (max-width:720px){
+  .container{padding:12px 12px 96px}
+  .barcode-info-section{padding:20px 16px;border-radius:20px}
+  .main-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.97);
+    box-shadow:0 -6px 24px rgba(20,60,35,.14);border-top:1px solid #dcebe0}
+  .nav-list{display:flex;justify-content:space-around;align-items:center;margin:0;padding:8px 4px;list-style:none}
+  .nav-icon{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--pj-suave);
+    text-decoration:none;font-size:1.15rem;padding:4px 8px}
+  .nav-icon::after{content:attr(title);font-size:.62rem;font-weight:700}
+  .nav-label{display:none}
+}
