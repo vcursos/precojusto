@@ -118,3 +118,6 @@ body{background:linear-gradient(180deg,#e8f5ec 0,#f3f7f4 320px,#f3f7f4 100%);col
   .main-nav .nav-label{display:block!important;font-size:.68rem!important;font-weight:700;line-height:1.15}
   .container{padding-bottom:40px!important}
 }
+/* Abertura por cima de tudo e nomes dos atalhos visíveis */
+.pj-splash{z-index:999999!important}
+@media (max-width:720px){.main-nav .nav-label{display:block!important}}
