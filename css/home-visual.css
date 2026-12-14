@@ -78,3 +78,17 @@ body{background:linear-gradient(180deg,#e8f5ec 0,#f3f7f4 320px,#f3f7f4 100%);col
   .main-title{font-size:1.55rem;margin:0}
   .tagline{font-size:.85rem}
 }
+/* Correção da faixa branca: o cabeçalho antigo tinha imagem e altura próprias */
+.main-header{background-image:linear-gradient(135deg,#14532d,#16a34a)!important;background-color:#14532d!important;
+  height:auto!important;min-height:0!important;overflow:visible}
+.main-header::before{display:none!important}
+.main-title{white-space:normal!important;animation:none!important}
+.tagline{background:none!important;-webkit-text-fill-color:#dcfce7!important;color:#dcfce7!important}
+@media (max-width:720px){
+  .main-header{display:block!important}
+  .header-center{margin:0!important}
+  .main-nav{position:fixed!important;left:0;right:0;bottom:0;top:auto;z-index:60;
+    background:rgba(255,255,255,.98);box-shadow:0 -6px 24px rgba(20,60,35,.16);border-top:1px solid #dcebe0}
+  .main-nav .nav-icon{color:#14532d!important}
+  .nav-list{gap:0!important}
+}
